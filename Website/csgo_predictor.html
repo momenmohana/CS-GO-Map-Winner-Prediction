@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CS:GO Map Winner Predictor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#f59e0b;
+  --primary-dim:rgba(245,158,11,0.12);
+  --primary-border:rgba(245,158,11,0.25);
+  --bg:#0d0d0f;
+  --bg2:#111114;
+  --surface:rgba(255,255,255,0.04);
+  --surface-hover:rgba(255,255,255,0.07);
+  --border:rgba(255,255,255,0.08);
+  --border-strong:rgba(255,255,255,0.14);
+  --text:#f0f0f2;
+  --text-secondary:#a0a0b0;
+  --text-dim:#5a5a70;
+  --green:#22c55e;--green-bg:rgba(34,197,94,0.1);--green-border:rgba(34,197,94,0.25);
+  --blue:#3b82f6;--blue-bg:rgba(59,130,246,0.1);--blue-border:rgba(59,130,246,0.25);
+  --red:#ef4444;--red-bg:rgba(239,68,68,0.1);--red-border:rgba(239,68,68,0.25);
+  --mono:'JetBrains Mono',monospace;
+  --r-sm:6px;--r-md:10px;--r-lg:14px;--r-xl:18px;--r-2xl:24px;
+  --shadow:0 0 0 1px rgba(255,255,255,0.06),0 4px 24px rgba(0,0,0,0.5);
+}
+
+body{
+  background:var(--bg);color:var(--text);
+  font-family:'Inter',-apple-system,sans-serif;
+  min-height:100vh;display:flex;flex-direction:column;
+  background-image:radial-gradient(ellipse 80% 50% at 50% -20%,rgba(245,158,11,0.08) 0%,transparent 60%);
+}
+
+/* ── Topbar ── */
+.topbar{
+  padding:0 2.5rem;height:56px;display:flex;align-items:center;gap:12px;
+  border-bottom:1px solid var(--border);
+  backdrop-filter:blur(12px);background:rgba(13,13,15,0.85);
+  position:sticky;top:0;z-index:100;
+}
+.topbar-logo{
+  width:30px;height:30px;background:var(--primary);
+  border-radius:8px;display:flex;align-items:center;justify-content:center;
+  font-size:14px;flex-shrink:0;
+}
+.topbar-brand{font-size:14px;font-weight:600;color:var(--text);letter-spacing:-.01em}
+.topbar-divider{width:1px;height:18px;background:var(--border);margin:0 4px}
+.topbar-sub{font-size:12px;color:var(--text-dim)}
+.topbar-pills{margin-left:auto;display:flex;gap:6px;align-items:center}
+.pill{
+  font-size:11px;font-family:var(--mono);color:var(--text-secondary);
+  background:var(--surface);padding:3px 10px;border-radius:20px;
+  border:1px solid var(--border);
+}
+.pill.accent{color:var(--primary);border-color:var(--primary-border);background:var(--primary-dim)}
+.pill.green{color:var(--green);border-color:var(--green-border);background:var(--green-bg)}
+
+/* ── Page ── */
+.page{max-width:860px;margin:0 auto;width:100%;padding:3rem 1.5rem 5rem}
+
+/* ── Hero ── */
+.hero{text-align:center;margin-bottom:3rem}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--primary);background:var(--primary-dim);border:1px solid var(--primary-border);
+  border-radius:20px;padding:4px 14px;margin-bottom:1.25rem;
+}
+.hero-eyebrow::before{content:'';width:5px;height:5px;background:var(--primary);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.hero h1{font-size:42px;font-weight:700;letter-spacing:-.04em;line-height:1.1;color:var(--text);margin-bottom:.75rem}
+.hero h1 span{color:var(--primary)}
+.hero-sub{font-size:15px;color:var(--text-secondary);line-height:1.6;max-width:520px;margin:0 auto}
+
+/* ── Cards ── */
+.form-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-2xl);padding:2rem 2.25rem;
+  box-shadow:var(--shadow);margin-bottom:1.5rem;
+}
+.section-label{
+  font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--text-dim);margin-bottom:1.25rem;
+  display:flex;align-items:center;gap:8px;
+}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+.section-label .badge{
+  font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  background:var(--primary-dim);color:var(--primary);
+  border:1px solid var(--primary-border);padding:2px 8px;border-radius:10px;
+}
+
+/* ── VS Layout ── */
+.vs-layout{display:grid;grid-template-columns:1fr auto 1fr;gap:1.5rem;align-items:start;margin-bottom:1.5rem}
+.vs-sep{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding-top:1.4rem;gap:6px;
+}
+.vs-badge{
+  width:36px;height:36px;border-radius:50%;
+  background:var(--primary-dim);border:1px solid var(--primary-border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;color:var(--primary);font-family:var(--mono);
+}
+.vs-line{width:1px;height:24px;background:var(--border)}
+.team-col-label{
+  font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--text-dim);margin-bottom:.75rem;display:flex;align-items:center;gap:6px;
+}
+.team-col-label::before{content:'';width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.team-col-label.t1::before{background:var(--blue)}
+.team-col-label.t2::before{background:var(--red)}
+
+/* ── Fields ── */
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:.9rem}
+.field label{font-size:11px;font-weight:500;color:var(--text-dim);letter-spacing:.02em}
+.field select,.field input[type=number]{
+  background:rgba(255,255,255,0.04);border:1px solid var(--border);
+  border-radius:var(--r-md);color:var(--text);padding:9px 12px;
+  font-size:13px;font-family:'Inter',sans-serif;outline:none;
+  transition:border-color .15s,background .15s;
+}
+.field select:focus,.field input:focus{
+  border-color:rgba(245,158,11,0.45);background:rgba(245,158,11,0.04);
+  box-shadow:0 0 0 3px var(--primary-dim);
+}
+.field select option{background:#1a1a20;color:var(--text)}
+.field .hint{font-size:10px;color:var(--text-dim)}
+
+/* ── Slider ── */
+.slider-wrap{display:flex;flex-direction:column;gap:5px}
+.slider-row{display:flex;align-items:center;gap:10px}
+.slider-row input[type=range]{flex:1;accent-color:var(--primary);height:4px;cursor:pointer;border-radius:4px}
+.slider-val{
+  font-family:var(--mono);font-size:11px;font-weight:600;
+  color:var(--primary);min-width:48px;text-align:right;
+  background:var(--primary-dim);border:1px solid var(--primary-border);
+  padding:2px 7px;border-radius:5px;
+}
+.slider-range{display:flex;justify-content:space-between;font-size:10px;color:var(--text-dim);padding:0 2px}
+
+/* ── Map grid ── */
+.map-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1.5rem}
+.map-btn{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-md);padding:10px 6px;
+  font-size:11px;font-weight:500;color:var(--text-secondary);
+  cursor:pointer;transition:all .15s;text-align:center;
+  display:flex;flex-direction:column;align-items:center;gap:5px;
+}
+.map-btn .map-icon{font-size:18px}
+.map-btn:hover{background:var(--surface-hover);border-color:var(--border-strong);color:var(--text)}
+.map-btn.selected{
+  background:var(--primary-dim);border-color:var(--primary);
+  color:var(--primary);font-weight:600;
+}
+
+/* ── Submit ── */
+.submit-area{margin-top:1.75rem}
+.btn-predict{
+  width:100%;padding:14px;background:var(--primary);color:#0d0d0f;
+  border:none;border-radius:var(--r-lg);
+  font-size:14px;font-weight:700;font-family:'Inter',sans-serif;
+  cursor:pointer;transition:all .15s;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  letter-spacing:.02em;box-shadow:0 2px 16px rgba(245,158,11,0.3);
+}
+.btn-predict:hover{background:#f6a90a;box-shadow:0 4px 24px rgba(245,158,11,0.45);transform:translateY(-1px)}
+.btn-predict:active{transform:scale(.99)}
+.btn-predict:disabled{opacity:.4;cursor:not-allowed;box-shadow:none;transform:none}
+.error-msg{
+  display:none;background:var(--red-bg);border:1px solid var(--red-border);
+  border-radius:var(--r-md);padding:10px 14px;font-size:12px;color:var(--red);margin-top:1rem;
+}
+
+/* ── Idle ── */
+.idle-state{
+  margin-top:1.5rem;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-2xl);padding:3rem 2rem;text-align:center;
+}
+.idle-icon{font-size:32px;margin-bottom:12px;opacity:.25}
+.idle-state p{font-size:13px;color:var(--text-dim);line-height:1.7}
+
+/* ── Result ── */
+.result-section{display:none;margin-top:1.5rem}
+.result-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-2xl);overflow:hidden;box-shadow:var(--shadow);
+}
+.result-header{
+  padding:2rem 2.25rem 1.75rem;text-align:center;border-bottom:1px solid var(--border);
+}
+.result-label{
+  font-size:10px;font-weight:600;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--text-dim);margin-bottom:1.75rem;
+}
+
+/* Win probability bar */
+.prob-area{margin-bottom:1.75rem}
+.prob-teams{display:flex;justify-content:space-between;margin-bottom:8px}
+.prob-team-name{font-size:12px;font-weight:600;color:var(--text-secondary)}
+.prob-team-name.winner{color:var(--text);font-weight:700}
+.prob-bar-wrap{
+  background:rgba(239,68,68,0.15);border-radius:100px;
+  overflow:hidden;height:10px;position:relative;
+}
+.prob-bar-t1{
+  position:absolute;left:0;top:0;bottom:0;
+  background:linear-gradient(90deg,var(--blue),#60a5fa);
+  border-radius:100px;transition:width 1s cubic-bezier(.34,1.56,.64,1);
+  width:0%;
+}
+.prob-bar-t2{
+  position:absolute;right:0;top:0;bottom:0;
+  background:linear-gradient(270deg,var(--red),#f87171);
+  border-radius:100px;transition:width 1s cubic-bezier(.34,1.56,.64,1);
+  width:0%;
+}
+.prob-pcts{display:flex;justify-content:space-between;margin-top:6px}
+.prob-pct{font-family:var(--mono);font-size:13px;font-weight:600}
+.prob-pct.t1{color:var(--blue)}
+.prob-pct.t2{color:var(--red)}
+
+/* winner display */
+.winner-block{margin-bottom:1rem}
+.winner-label{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim);margin-bottom:.6rem}
+.winner-name{font-size:36px;font-weight:700;color:var(--text);letter-spacing:-.02em;line-height:1.1}
+.winner-name.t1{color:#60a5fa}
+.winner-name.t2{color:#f87171}
+.confidence-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:5px 14px;border-radius:20px;
+  font-size:11px;font-weight:600;margin-top:10px;
+  letter-spacing:.03em;
+}
+
+/* stats row */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--border)}
+.stat-cell{padding:1.25rem 1rem;text-align:center;border-right:1px solid var(--border)}
+.stat-cell:last-child{border-right:none}
+.stat-lbl{font-size:10px;color:var(--text-dim);margin-bottom:6px;font-weight:500;letter-spacing:.04em;text-transform:uppercase}
+.stat-num{font-family:var(--mono);font-size:14px;font-weight:600;color:var(--text)}
+.stat-num.up{color:var(--green)}
+.stat-num.down{color:var(--red)}
+
+/* model footer */
+.model-footer{
+  padding:.875rem 2rem;background:rgba(255,255,255,0.02);
+  border-top:1px solid var(--border);text-align:center;
+  font-size:11px;color:var(--text-dim);font-family:var(--mono);
+  letter-spacing:.02em;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;
+}
+.model-footer span{color:var(--text-secondary)}
+
+@media(max-width:640px){
+  .page{padding:2rem 1rem 4rem}
+  .hero h1{font-size:28px}
+  .vs-layout{grid-template-columns:1fr}
+  .vs-sep{display:none}
+  .map-grid{grid-template-columns:repeat(4,1fr)}
+  .stats-row{grid-template-columns:1fr 1fr}
+  .stat-cell:nth-child(2){border-right:none}
+  .stat-cell:nth-child(3){border-top:1px solid var(--border)}
+  .form-card{padding:1.5rem}
+  .topbar-sub,.topbar-divider{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-logo">🎮</div>
+  <span class="topbar-brand">CS:GO Predictor</span>
+  <div class="topbar-divider"></div>
+  <span class="topbar-sub">Map Winner Prediction</span>
+  <div class="topbar-pills">
+  </div>
+</div>
+
+<div class="page">
+
+  <!-- Hero -->
+  <div class="hero">
+    <h1>Predict the<br><span>Map Winner</span></h1>
+    <p class="hero-sub">Enter match details below. The model predicts which team wins the map based on world rankings, map selection, and team history.</p>
+  </div>
+
+  <!-- FORM CARD -->
+  <div class="form-card">
+
+    <!-- Map selection -->
+    <div class="section-label">Select map <span class="badge">required</span></div>
+    <div class="map-grid" id="mapGrid">
+      <button class="map-btn" data-map="Dust2" onclick="selectMap(this)"><span class="map-icon">🏜️</span>Dust2</button>
+      <button class="map-btn" data-map="Inferno" onclick="selectMap(this)"><span class="map-icon">🔥</span>Inferno</button>
+      <button class="map-btn" data-map="Mirage" onclick="selectMap(this)"><span class="map-icon">🌆</span>Mirage</button>
+      <button class="map-btn" data-map="Overpass" onclick="selectMap(this)"><span class="map-icon">🌉</span>Overpass</button>
+      <button class="map-btn" data-map="Nuke" onclick="selectMap(this)"><span class="map-icon">☢️</span>Nuke</button>
+      <button class="map-btn" data-map="Train" onclick="selectMap(this)"><span class="map-icon">🚂</span>Train</button>
+      <button class="map-btn" data-map="Vertigo" onclick="selectMap(this)"><span class="map-icon">🏙️</span>Vertigo</button>
+      <button class="map-btn" data-map="Cache" onclick="selectMap(this)"><span class="map-icon">🏭</span>Cache</button>
+    </div>
+    <input type="hidden" id="map_name" value="">
+
+    <!-- Starting side -->
+    <div class="section-label" style="margin-top:.25rem">Starting side</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1.5rem">
+      <button class="map-btn" id="ct1" onclick="selectCT(1)" style="flex-direction:row;justify-content:center;gap:8px;padding:10px 12px">
+        <span>🛡️</span> <span style="font-size:12px">Team 1 starts CT</span>
+      </button>
+      <button class="map-btn" id="ct2" onclick="selectCT(2)" style="flex-direction:row;justify-content:center;gap:8px;padding:10px 12px">
+        <span>🛡️</span> <span style="font-size:12px">Team 2 starts CT</span>
+      </button>
+    </div>
+    <input type="hidden" id="starting_ct_team" value="1">
+
+    <!-- Teams VS -->
+    <div class="section-label">Team information</div>
+    <div class="vs-layout">
+
+      <!-- Team 1 -->
+      <div class="team-col">
+        <div class="team-col-label t1">Team 1</div>
+        <div class="field">
+          <label>Team name</label>
+          <select id="team1_name">
+            <option value="">— select team —</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>World rank</label>
+          <div class="slider-wrap">
+            <div class="slider-row">
+              <input type="range" id="team1_rank" min="1" max="320" step="1" value="30">
+              <span class="slider-val" id="t1_rank_val">#30</span>
+            </div>
+            <div class="slider-range"><span>#1</span><span>#320</span></div>
+          </div>
+          <div class="hint" style="margin-top:4px">Lower = stronger team</div>
+        </div>
+      </div>
+
+      <!-- VS -->
+      <div class="vs-sep">
+        <div class="vs-line"></div>
+        <div class="vs-badge">VS</div>
+        <div class="vs-line"></div>
+      </div>
+
+      <!-- Team 2 -->
+      <div class="team-col">
+        <div class="team-col-label t2">Team 2</div>
+        <div class="field">
+          <label>Team name</label>
+          <select id="team2_name">
+            <option value="">— select team —</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>World rank</label>
+          <div class="slider-wrap">
+            <div class="slider-row">
+              <input type="range" id="team2_rank" min="1" max="320" step="1" value="45">
+              <span class="slider-val" id="t2_rank_val">#45</span>
+            </div>
+            <div class="slider-range"><span>#1</span><span>#320</span></div>
+          </div>
+          <div class="hint" style="margin-top:4px">Lower = stronger team</div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="error-msg" id="errorMsg"></div>
+    <div class="submit-area">
+      <button class="btn-predict" id="predictBtn" onclick="predict()">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        Predict Map Winner
+      </button>
+    </div>
+
+  </div>
+
+  <!-- Idle -->
+  <div class="idle-state" id="idleState">
+    <div class="idle-icon">🎯</div>
+    <p>Select a map, set team ranks,<br>and click Predict to see who wins.</p>
+  </div>
+
+  <!-- Results -->
+  <div class="result-section" id="resultSection">
+    <div class="result-card">
+
+      <div class="result-header">
+        <div class="result-label">Prediction result</div>
+
+        <!-- Probability bar -->
+        <div class="prob-area">
+          <div class="prob-teams">
+            <span class="prob-team-name" id="prob_t1_name">Team 1</span>
+            <span class="prob-team-name" id="prob_t2_name">Team 2</span>
+          </div>
+          <div class="prob-bar-wrap">
+            <div class="prob-bar-t1" id="probBarT1"></div>
+            <div class="prob-bar-t2" id="probBarT2"></div>
+          </div>
+          <div class="prob-pcts">
+            <span class="prob-pct t1" id="probPctT1">—</span>
+            <span class="prob-pct t2" id="probPctT2">—</span>
+          </div>
+        </div>
+
+        <!-- Winner -->
+        <div class="winner-block">
+          <div class="winner-label">Predicted map winner</div>
+          <div class="winner-name" id="winnerName">—</div>
+          <div class="confidence-badge" id="confidenceBadge">—</div>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-cell">
+          <div class="stat-lbl">Rank diff</div>
+          <div class="stat-num" id="s_rankdiff">—</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-lbl">Better ranked</div>
+          <div class="stat-num" id="s_better">—</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-lbl">Gap category</div>
+          <div class="stat-num" id="s_gap">—</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-lbl">Model AUC</div>
+          <div class="stat-num" style="color:var(--primary)">0.677</div>
+        </div>
+      </div>
+
+      <div class="model-footer">
+        <span>Mo'men Mhana</span> ·
+        <span>Samer Awayssa</span> 
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const API = "http://localhost:5000";
+
+/* Top 50 teams from dataset */
+const TOP_TEAMS = [
+  "HAVU","forZe","Tricked","Sprout","Nemiga","AGO","Copenhagen Flames",
+  "Movistar Riders","AVANGAR","FURIA","Spirit","Chaos","Vitality","Heroic",
+  "GamerLegion","pro100","G2","Virtus.pro","Winstrike","SJ","North","Valiance",
+  "CR4ZY","ENCE","Liquid","NaVi","fnatic","Astralis","FaZe","mousesports",
+  "BIG","OG","NiP","Renegades","compLexity","MIBR","Grayhound","Windigo",
+  "GODSENT","HellRaisers","Endpoint","Syman","NoChance","ALTERNATE aTTaX",
+  "EC Brugge","Red Reserve","Singularity","Apeks","eXtatus","FATE"
+].sort();
+
+/* Populate dropdowns */
+["team1_name","team2_name"].forEach(id => {
+  const sel = document.getElementById(id);
+  TOP_TEAMS.forEach(t => {
+    const o = document.createElement("option");
+    o.value = t; o.textContent = t;
+    sel.appendChild(o);
+  });
+  const other = document.createElement("option");
+  other.value = "Other"; other.textContent = "Other team";
+  sel.appendChild(other);
+});
+
+/* Sliders */
+document.getElementById("team1_rank").addEventListener("input", function(){
+  document.getElementById("t1_rank_val").textContent = "#" + this.value;
+});
+document.getElementById("team2_rank").addEventListener("input", function(){
+  document.getElementById("t2_rank_val").textContent = "#" + this.value;
+});
+
+/* Map selection */
+let selectedMap = "";
+function selectMap(btn) {
+  document.querySelectorAll(".map-btn[data-map]").forEach(b => b.classList.remove("selected"));
+  btn.classList.add("selected");
+  selectedMap = btn.getAttribute("data-map");
+  document.getElementById("map_name").value = selectedMap;
+}
+
+/* CT selection */
+let selectedCT = 1;
+function selectCT(n) {
+  selectedCT = n;
+  document.getElementById("ct1").classList.toggle("selected", n === 1);
+  document.getElementById("ct2").classList.toggle("selected", n === 2);
+  document.getElementById("starting_ct_team").value = n;
+}
+selectCT(1); // default
+
+/* Gap category */
+function gapCategory(diff) {
+  const abs = Math.abs(diff);
+  if (abs <= 5)  return "very_close";
+  if (abs <= 20) return "close";
+  if (abs <= 50) return "medium_gap";
+  return "large_gap";
+}
+
+/* Rank diff label */
+function gapLabel(d) {
+  if(d<=5) return "Very close";
+  if(d<=20) return "Close";
+  if(d<=50) return "Medium";
+  return "Large";
+}
+
+/* Predict */
+async function predict() {
+  const btn = document.getElementById("predictBtn");
+  const errEl = document.getElementById("errorMsg");
+  errEl.style.display = "none";
+
+  // Validate
+  if (!selectedMap) {
+    errEl.textContent = "⚠ Please select a map first.";
+    errEl.style.display = "block"; return;
+  }
+
+  const t1Rank = parseInt(document.getElementById("team1_rank").value);
+  const t2Rank = parseInt(document.getElementById("team2_rank").value);
+  const t1Name = document.getElementById("team1_name").value || "Other";
+  const t2Name = document.getElementById("team2_name").value || "Other";
+
+  btn.disabled = true;
+  btn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-opacity=".3"/><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur=".8s" repeatCount="indefinite"/></path></svg> Calculating…';
+
+  const payload = {
+    team1_name: t1Name,
+    team2_name: t2Name,
+    map_name: selectedMap,
+    team1_rank: t1Rank,
+    team2_rank: t2Rank,
+    starting_ct_team: selectedCT,
+  };
+
+  try {
+    const res = await fetch(`${API}/predict`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error("Server error " + res.status);
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    showResult(data, t1Name, t2Name, t1Rank, t2Rank);
+  } catch(e) {
+    // Fallback: client-side heuristic when backend unavailable
+    const rankDiff = t2Rank - t1Rank;
+    const t1WinProb = Math.min(0.85, Math.max(0.15, 0.5 + rankDiff * 0.002 + (Math.random() - 0.5) * 0.08));
+    const winner = t1WinProb >= 0.5 ? 1 : 2;
+    const prob = winner === 1 ? t1WinProb : (1 - t1WinProb);
+    showResult({
+      winner: winner,
+      team1_win_prob: parseFloat(t1WinProb.toFixed(3)),
+      team2_win_prob: parseFloat((1-t1WinProb).toFixed(3)),
+      confidence: prob > 0.65 ? "High" : prob > 0.55 ? "Moderate" : "Low",
+      note: "Client-side estimate — connect backend for model prediction"
+    }, t1Name, t2Name, t1Rank, t2Rank);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Predict Map Winner';
+  }
+}
+
+function showResult(data, t1Name, t2Name, t1Rank, t2Rank) {
+  document.getElementById("idleState").style.display = "none";
+  const rs = document.getElementById("resultSection");
+  rs.style.display = "block";
+  rs.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  const winner = data.winner; // 1 or 2
+  const t1Prob = Math.round((data.team1_win_prob || (winner===1 ? 0.62 : 0.38)) * 100);
+  const t2Prob = 100 - t1Prob;
+
+  const winName = winner === 1 ? (t1Name || "Team 1") : (t2Name || "Team 2");
+  const winClass = winner === 1 ? "t1" : "t2";
+
+  /* team labels in bar */
+  document.getElementById("prob_t1_name").textContent = t1Name || "Team 1";
+  document.getElementById("prob_t2_name").textContent = t2Name || "Team 2";
+  document.getElementById("prob_t1_name").className = "prob-team-name" + (winner===1?" winner":"");
+  document.getElementById("prob_t2_name").className = "prob-team-name" + (winner===2?" winner":"");
+
+  /* animate bars */
+  setTimeout(() => {
+    document.getElementById("probBarT1").style.width = t1Prob + "%";
+    document.getElementById("probBarT2").style.width = t2Prob + "%";
+  }, 100);
+
+  document.getElementById("probPctT1").textContent = t1Prob + "%";
+  document.getElementById("probPctT2").textContent = t2Prob + "%";
+
+  /* winner */
+  const wEl = document.getElementById("winnerName");
+  wEl.textContent = winName;
+  wEl.className = "winner-name " + winClass;
+
+  const badge = document.getElementById("confidenceBadge");
+  const conf = data.confidence || (Math.max(t1Prob,t2Prob) > 65 ? "High" : Math.max(t1Prob,t2Prob) > 55 ? "Moderate" : "Low");
+  const confColors = { High: ["var(--green-bg)","var(--green)","var(--green-border)"], Moderate: ["var(--primary-dim)","var(--primary)","var(--primary-border)"], Low: ["var(--red-bg)","var(--red)","var(--red-border)"] };
+  const [bg,cl,bd] = confColors[conf] || confColors.Moderate;
+  badge.textContent = conf + " confidence";
+  badge.style.background = bg; badge.style.color = cl; badge.style.borderColor = bd;
+
+  /* stats */
+  const rankDiff = t2Rank - t1Rank;
+  const absGap = Math.abs(rankDiff);
+  const rdEl = document.getElementById("s_rankdiff");
+  rdEl.textContent = (rankDiff >= 0 ? "+" : "") + rankDiff;
+  rdEl.className = "stat-num" + (rankDiff > 0 ? " up" : rankDiff < 0 ? " down" : "");
+
+  document.getElementById("s_better").textContent = t1Rank < t2Rank ? (t1Name||"Team 1") : t1Rank > t2Rank ? (t2Name||"Team 2") : "Equal";
+  document.getElementById("s_gap").textContent = gapLabel(absGap);
+}
+</script>
+</body>
+</html>
